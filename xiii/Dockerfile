@@ -1,0 +1,74 @@
+FROM debian:bookworm-slim
+
+LABEL author="Kalle" \
+      maintainer="support@kandru.de" \
+      org.opencontainers.image.licenses="GPLv3"
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+ENV USER=container \
+    HOME=/home/container \
+    LANG=en_US.UTF-8 \
+    LANGUAGE=en_US:en \
+    LC_ALL=en_US.UTF-8 \
+    WINEARCH=win32 \
+    WINEPREFIX=/home/container/.wine_xiii \
+    WINEDLLOVERRIDES="mscoree,mshtml=" \
+    WINEDEBUG=-all \
+    DISPLAY=:0 \
+    DISPLAY_WIDTH=1280 \
+    DISPLAY_HEIGHT=720 \
+    DISPLAY_DEPTH=24 \
+    XVFB=1 \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN dpkg --add-architecture i386 \
+    && apt-get update \
+    && apt-get install --no-install-recommends -y \
+        apt-transport-https \
+        bash \
+        ca-certificates \
+        cabextract \
+        dbus \
+        file \
+        gnupg2 \
+        iproute2 \
+        libdigest-sha-perl \
+        locales \
+        net-tools \
+        passwd \
+        perl-base \
+        screen \
+        tzdata \
+        unzip \
+        wget \
+        winbind \
+        xauth \
+        xvfb \
+        libgl1:i386 \
+        libgl1-mesa-dri:i386 \
+        libegl1:i386 \
+        libglx-mesa0:i386 \
+    && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
+    && locale-gen en_US.UTF-8 \
+    && update-locale LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 \
+    && useradd --create-home --home-dir /home/container --shell /bin/bash container \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p -m 0755 /etc/apt/keyrings \
+    && wget -O /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key \
+    && wget -NP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/debian/dists/bookworm/winehq-bookworm.sources
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y \
+        winehq-stable \
+    && rm -rf /var/lib/apt/lists/*
+
+USER container
+WORKDIR /home/container
+
+COPY --chown=container:container ./bin/entrypoint.sh /entrypoint.sh
+COPY --chown=container:container ./bin/patch-engine-dll.pl ./bin/configure-xiii-ini.pl /usr/local/bin/
+RUN chmod 0755 /entrypoint.sh /usr/local/bin/patch-engine-dll.pl /usr/local/bin/configure-xiii-ini.pl
+
+CMD ["/bin/bash", "/entrypoint.sh"]

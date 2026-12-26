@@ -1,0 +1,216 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T16:55:07+00:00",
+    "name": "XIII",
+    "author": "support@kandru.de",
+    "uuid": "d7b03a7c-3216-44e8-9556-ba94193aeac2",
+    "description": "Dockered XIII (2003) dedicated server (UCC.exe server under Wine, patch 1.4 / InsideXIII)",
+    "features": [],
+    "docker_images": {
+        "docker-pelican-xiii (latest)": "ghcr.io/derkalle4/docker-pelican-xiii:latest"
+    },
+    "file_denylist": [],
+    "startup": "cd System && exec wine UCC.exe server \"${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?AdminPassword={{ADMIN_PASSWORD}}?Password={{SERVER_PASSWORD}}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}${XIII_MODE_OPTION}\" -port={{SERVER_PORT}} ini=Server.ini log=server.log",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Game engine initialized\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -euo pipefail\n\necho \"-----------------------------------------\"\necho \"Preparing XIII installation...\"\necho \"-----------------------------------------\"\n\napt-get update -y\napt-get install --no-install-recommends -y ca-certificates curl file unzip tar xz-utils\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nif [ -z \"${DOWNLOAD_URL:-}\" ]; then\n    echo \"ERROR: DOWNLOAD_URL is empty.\"\n    exit 2\nfi\n\nwork_dir=\"/mnt/server/.xiii-install\"\narchive=\"${work_dir}/archive\"\nextract_dir=\"${work_dir}/extract\"\nrm -rf \"${work_dir}\"\nmkdir -p \"${extract_dir}\"\ntrap 'rm -rf \"${work_dir}\"' EXIT\n\necho \"-----------------------------------------\"\necho \"Downloading XIII server files...\"\necho \"-----------------------------------------\"\nif ! curl -fL --retry 3 --retry-delay 2 -o \"${archive}\" \"${DOWNLOAD_URL}\"; then\n    echo \"ERROR: failed to download ${DOWNLOAD_URL}\"\n    exit 2\nfi\n\nFILETYPE=\"$(file -b \"${archive}\")\"\necho \"Detected file type: ${FILETYPE}\"\n\ncase \"${FILETYPE}\" in\n    *Zip*)\n        unzip -q -o \"${archive}\" -d \"${extract_dir}\"\n        ;;\n    *gzip*)\n        tar -xzf \"${archive}\" -C \"${extract_dir}\"\n        ;;\n    *XZ*)\n        tar -xJf \"${archive}\" -C \"${extract_dir}\"\n        ;;\n    *tar*)\n        tar -xf \"${archive}\" -C \"${extract_dir}\"\n        ;;\n    *)\n        echo \"ERROR: unknown archive type: ${FILETYPE}\"\n        exit 2\n        ;;\nesac\n\nsystem_dir=\"\"\nfor dir in \"${extract_dir}/System\" \"${extract_dir}/system\"; do\n    if [ -f \"${dir}/UCC.exe\" ]; then\n        system_dir=\"${dir}\"\n        break\n    fi\ndone\n\nif [ -z \"${system_dir}\" ]; then\n    echo \"ERROR: UCC.exe was not found at System/UCC.exe (or system/UCC.exe) in the archive root.\"\n    echo \"Zip the contents of the XIII game folder directly, without an outer XIII/ folder.\"\n    find \"${extract_dir}\" -maxdepth 2 -print | head -n 50 || true\n    exit 1\nfi\n\n# Normalize lowercase system/ so the container can use System/ everywhere.\nif [ \"${system_dir}\" != \"${extract_dir}/System\" ]; then\n    mv \"${system_dir}\" \"${extract_dir}/System\"\nfi\n\necho \"Installing XIII server files...\"\n# Merge into /mnt/server so existing Server.ini and other user files are preserved.\ncp -a \"${extract_dir}/.\" /mnt/server/\nrm -rf \"${work_dir}\"\ntrap - EXIT\n\nif [ ! -f /mnt/server/System/UCC.exe ]; then\n    echo \"ERROR: System/UCC.exe is missing after installation.\"\n    exit 1\nfi\n\necho \"-----------------------------------------\"\necho \"Installation completed...\"\necho \"-----------------------------------------\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "sort": 1,
+            "name": "Server Download URL",
+            "description": "URL to a .zip/.tar.gz/.tar.xz archive containing the XIII patch 1.4 server files (the folder with System/UCC.exe and Maps/).",
+            "env_variable": "DOWNLOAD_URL",
+            "default_value": "https://example.com/xiii_server.zip",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ]
+        },
+        {
+            "sort": 2,
+            "name": "Server Name",
+            "description": "Name shown in the server browser. Only letters, numbers, '_' and '-' are allowed.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "XIII_Server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:50",
+                "regex:/^[A-Za-z0-9_-]+$/"
+            ]
+        },
+        {
+            "sort": 3,
+            "name": "Map",
+            "description": "Map to start, without .unr (for example DM_Banque or DM_LostTemple). See README for the map list.",
+            "env_variable": "MAP",
+            "default_value": "DM_Banque",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:/^[A-Za-z0-9_]+$/"
+            ]
+        },
+        {
+            "sort": 4,
+            "name": "Map Display Name",
+            "description": "Optional readable map name (MapName). Leave empty to look it up in System/MapList.ini. Spaces become '_'.",
+            "env_variable": "MAP_NAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:60"
+            ]
+        },
+        {
+            "sort": 5,
+            "name": "Game Type",
+            "description": "dm = Deathmatch\ntdm = Team Deathmatch\nctf = Capture The Flag\nhunt = The Hunt\nsabotage = Sabotage\npowerup = Power Up (Deathmatch + MarioMutator)",
+            "env_variable": "GAME_TYPE",
+            "default_value": "dm",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:dm,tdm,ctf,hunt,sabotage,powerup"
+            ]
+        },
+        {
+            "sort": 6,
+            "name": "Max Players",
+            "description": "Maximum number of players (NP).",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:1,16"
+            ]
+        },
+        {
+            "sort": 7,
+            "name": "Frag Limit",
+            "description": "Points/frag limit (FR). Use 0 for no limit.",
+            "env_variable": "FRAG_LIMIT",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0,9999"
+            ]
+        },
+        {
+            "sort": 8,
+            "name": "Time Limit",
+            "description": "Round time limit in minutes (TI). Use 0 for no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "15",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0,9999"
+            ]
+        },
+        {
+            "sort": 9,
+            "name": "Friendly Fire",
+            "description": "Enable friendly fire (FF=1) or disable it (FF=0).",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ]
+        },
+        {
+            "sort": 10,
+            "name": "Server Password",
+            "description": "Optional password required to join. Leave empty for a public server.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ]
+        },
+        {
+            "sort": 11,
+            "name": "Admin Password",
+            "description": "Optional admin password. Leave empty to disable admin login.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ]
+        },
+        {
+            "sort": 12,
+            "name": "Extra Mutators",
+            "description": "Optional comma-separated mutator class names (for example XIDMaps.PRock01aMutator). No spaces.",
+            "env_variable": "MUTATORS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:128",
+                "regex:/^[A-Za-z0-9_.,]*$/"
+            ]
+        },
+        {
+            "sort": 13,
+            "name": "LAN Mode",
+            "description": "true = add ?LAN for LAN/direct-IP play. false = online mode (?GS=1) and keep the InsideXIII master server setup. Direct IP joining works in either mode.",
+            "env_variable": "LAN_MODE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ]
+        }
+    ]
+}
