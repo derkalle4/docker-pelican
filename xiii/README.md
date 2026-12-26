@@ -64,10 +64,10 @@ Do not use another server's query port as a game port. The entrypoint switches t
 The default startup command in the egg builds the same map URL as XIII's own `ServerLauncher.exe`:
 
 ```bash
-cd System && exec wine UCC.exe server "${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?AdminPassword={{ADMIN_PASSWORD}}?Password={{SERVER_PASSWORD}}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}?QPort=${XIII_QUERY_PORT}${XIII_MODE_OPTION}" -port=${XIII_GAME_PORT} ini=Server.ini log=server.log
+cd System && exec wine UCC.exe server "${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}?QPort=${XIII_QUERY_PORT}?IsPrivate=${XIII_IS_PRIVATE}${XIII_MODE_OPTION}" -port=${XIII_GAME_PORT} ini=Server.ini log=server.log
 ```
 
-The entrypoint prepares the `XIII_*` helper variables from the panel variables, for example mapping `GAME_TYPE=ctf` to `GameIdx=2` and `Game=XIIIMP.XIIIMPCTFGameInfo`. Spaces and `?` in server/map names are replaced with `_` to keep the Unreal map URL valid. It also validates the game and query ports and exports `XIII_GAME_PORT` and `XIII_QUERY_PORT`; if `QUERY_PORT` is not set, it falls back to game port + 1.
+The entrypoint prepares the `XIII_*` helper variables from the panel variables, for example mapping `GAME_TYPE=ctf` to `GameIdx=2` and `Game=XIIIMP.XIIIMPCTFGameInfo`. Spaces and `?` in server/map names are replaced with `_` to keep the Unreal map URL valid. It also validates the game and query ports and exports `XIII_GAME_PORT` and `XIII_QUERY_PORT`; if `QUERY_PORT` is not set, it falls back to game port + 1. `XIII_IS_PRIVATE` is `Y` only when `SERVER_PASSWORD` is set, otherwise `N`.
 
 With the default game port `7777` and query port `7778`, a successful start logs `UdpServerQueryPlus(crt): Port 7778 successfully bound.` and `Game engine initialized`.
 
@@ -84,8 +84,8 @@ With the default game port `7777` and query port `7778`, a successful start logs
 | `FRAG_LIMIT` | `20` | Frag/points limit (`FR`), `0` for none. |
 | `TIME_LIMIT` | `15` | Time limit in minutes (`TI`), `0` for none. |
 | `FRIENDLY_FIRE` | `false` | `true` enables friendly fire (`FF=1`). |
-| `SERVER_PASSWORD` | empty | Optional join password. |
-| `ADMIN_PASSWORD` | empty | Optional admin password. |
+| `SERVER_PASSWORD` | empty | Optional join password (`GamePassword`). Leave empty for a public server. Admin Password is separate and does not make the server private. |
+| `ADMIN_PASSWORD` | empty | Optional admin password. Grants admin rights when joining with `?Password=<admin password>`, but does not set a join password. |
 | `MUTATORS` | empty | Optional comma-separated extra mutator classes, no spaces. |
 | `LAN_MODE` | `true` | `true` adds `?LAN` and disables master uplink; `false` uses `?GS=1` and keeps the InsideXIII master server setup. |
 | `QUERY_PORT` | `7778` | UDP query/listing port. Default `7778` (game port `7777` + 1). Change this in the panel if your game port is different, and allocate it as UDP. |
@@ -128,6 +128,7 @@ The GOG release alone does not include `System/IpDrvPlus.u`. Install the XIII Al
 On every start the entrypoint rebuilds `System/Server.ini` from `System/XIII.ini`, so panel settings always overwrite old values. Do not edit `Server.ini` by hand; edit `XIII.ini` if you want to change the base template. The setup script:
 
 - sets `[URL] Port` to the panel game port
+- sets `[Engine.AccessControl] GamePassword` from `SERVER_PASSWORD` and `AdminPassword` from `ADMIN_PASSWORD`, so empty values clear any old passwords from the template
 - removes the stock `IpDrv.UdpServerQuery` actor and adds `ServerActors=IpDrvPlus.UdpServerQueryPlus`
 - sets `[IpDrvPlus.UdpServerQueryPlus] BindingPort` to `QUERY_PORT`
 - ensures `ServerActors=IpDrv.UdpBeacon` is present
@@ -141,6 +142,14 @@ The entrypoint also patches `IpDrvPlus.u` so `UdpServerQueryPlus` accepts any va
 - Patched SHA-256: `0d7268fcf9332aa881da43720d4830906580eb26a834c03eeddc0f11ef0b195c`
 
 A backup is kept as `System/IpDrvPlus.u.orig`. An unknown `IpDrvPlus.u` version stops the server with a clear error instead of silently using the wrong query port.
+
+## Join and admin passwords
+
+- `SERVER_PASSWORD` is the **join password** (`GamePassword`). Leave it empty for an open server.
+- `ADMIN_PASSWORD` is only for **admin rights**. Setting it does not make the server private and does not add a join password prompt.
+- Both values are written into `System/Server.ini` on every start; old values from `XIII.ini` are overwritten.
+- To join as admin on an open server, connect normally and use the console command `SWITCHLEVEL <server-ip>:<port>?Password=<admin password>`.
+- If a join password is set, the game prompts for it before joining; the admin password also works at that prompt and logs the player in as admin.
 
 XIII's stock patch 1.4 `Engine.dll` crashes in dedicated mode right after `Game engine initialized` with:
 
