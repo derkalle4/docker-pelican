@@ -32,41 +32,44 @@ This egg runs the classic **XIII (2003)** dedicated server (`System/UCC.exe serv
    ```
 
 4. Host the zip at a direct-download URL and set `DOWNLOAD_URL` to that URL before installing/reinstalling the egg.
-5. Allocate UDP `7777` (game port) and UDP `7099` (query port). UDP `8777` is only needed for LAN discovery.
-6. Set the desired variables and start the server. A successful start logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`. Use `LAN_MODE=false` for InsideXIII online mode (`?GS=1`); `LAN_MODE=true` is for LAN/direct-IP play.
+5. Allocate **two UDP ports** in the panel: your game port (for example `7777`) and the query port (by default game port + 1, so `7778`). The query port is set by the `QUERY_PORT` variable in the Startup tab, which defaults to `7778`. UDP `8777` is only needed for LAN discovery.
+6. Set the desired variables and start the server. On every start the entrypoint automatically overwrites `System/Server.ini` from `System/XIII.ini` and applies your ports and egg settings. With the defaults, a successful start logs `UdpServerQueryPlus(crt): Port 7778 successfully bound.` and `Game engine initialized`. Use `LAN_MODE=false` for InsideXIII online mode (`?GS=1`); `LAN_MODE=true` is for LAN/direct-IP play.
 7. On the client, start XIII (same patch/version), press **F2**, and run `SWITCHLEVEL <server-ip>` (use `<server-ip>:<port>` if the game port is not `7777`). The server can also be joined through its IP or the InsideXIII server list when online mode is configured.
 
 Reinstalling downloads and extracts the archive again; existing `System/Server.ini` and other files not present in the archive are kept.
 
 ## Ports
 
-The **game port** is the port players connect to. The **query port** is a separate UDP port that the server browser and server-list tools use to check whether the server is online.
+The **game port** is the port players connect to. The **query port** is a separate UDP port that the server browser and server-list tools use to check whether the server is online. By default the query port is the game port + 1 (for example, game port `7777` uses query port `7778`).
 
 | Port | Protocol | Purpose |
 | --- | --- | --- |
-| `7777` | UDP | Game port, set by the panel's `SERVER_PORT` (`-port=`) |
-| `7099` | UDP | Default server query/listing port. The stock `IpDrv.UdpServerQuery` actor is hardcoded to `7099` and does not follow `SERVER_PORT`. |
-| `8777` | UDP | LAN browser beacon. Needed for LAN discovery/broadcast. |
+| `SERVER_PORT` (e.g. `7777`) | UDP | Game port from the panel allocation. Passed to the server with `-port=`. |
+| `QUERY_PORT` (default `7778`) | UDP | Server query/listing port. Defaults to `7778` (game port `7777` + 1). Can be changed in the panel's Startup tab; allocate this UDP port as well. |
+| `8777` | UDP | LAN browser beacon. Needed for LAN discovery/broadcast. Avoid using `8777` as a game or query port. |
 
-Allocate the game port and `7099` in the panel. This is the default setup and uses one server per IP. If you want LAN broadcast discovery, the container needs a LAN-reachable address (for example host networking); direct-IP joining works with port mappings.
+Allocate both the game port and `QUERY_PORT` as UDP in the panel. If your panel gives the server a different game port, also set `QUERY_PORT` to game port + 1 (or another free UDP port). If you want LAN broadcast discovery, the container needs a LAN-reachable address (for example host networking); direct-IP joining works with port mappings.
 
 ### Running multiple servers on one IP
 
-By default, XIII's stock query actor (`IpDrv.UdpServerQuery`) always binds port `7099`. Two servers using it cannot both bind the same port, so the default setup is one server per IP.
+The egg automatically configures the server to use a separate query port, so multiple servers can run on the same IP as long as each has its own game port and query port. Give each server a different game port and a non-overlapping query port in the panel. For example:
 
-The all-in-one installer includes `System/IpDrvPlus.u` from InsideXIII's 2018 update. That file contains a replacement actor, `IpDrvPlus.UdpServerQueryPlus`, whose query port can be changed through `BindingPort` (allowed range `7000`–`10000`). Its `MasterServerUplink` also reads `QPort` from the server startup URL (`?QPort=<port>`) and reports that port to the InsideXIII master server. This makes multiple servers on one IP possible — each needs its own game port and its own query port — but the current egg does not configure these settings automatically yet. Until that is added, the supported default is one server per IP.
+- Server 1: game `7777`, query `7778`
+- Server 2: game `7779`, query `7780`
+
+Do not use another server's query port as a game port. The entrypoint switches the server from the stock hardcoded query actor to `IpDrvPlus.UdpServerQueryPlus`, sets its `BindingPort` to `QUERY_PORT`, and reports that port to the InsideXIII master server via `?QPort=` in online mode.
 
 ## Startup
 
 The default startup command in the egg builds the same map URL as XIII's own `ServerLauncher.exe`:
 
 ```bash
-cd System && exec wine UCC.exe server "${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?AdminPassword={{ADMIN_PASSWORD}}?Password={{SERVER_PASSWORD}}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}${XIII_MODE_OPTION}" -port={{SERVER_PORT}} ini=Server.ini log=server.log
+cd System && exec wine UCC.exe server "${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?AdminPassword={{ADMIN_PASSWORD}}?Password={{SERVER_PASSWORD}}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}?QPort=${XIII_QUERY_PORT}${XIII_MODE_OPTION}" -port=${XIII_GAME_PORT} ini=Server.ini log=server.log
 ```
 
-The entrypoint prepares the `XIII_*` helper variables from the panel variables, for example mapping `GAME_TYPE=ctf` to `GameIdx=2` and `Game=XIIIMP.XIIIMPCTFGameInfo`. Spaces and `?` in server/map names are replaced with `_` to keep the Unreal map URL valid.
+The entrypoint prepares the `XIII_*` helper variables from the panel variables, for example mapping `GAME_TYPE=ctf` to `GameIdx=2` and `Game=XIIIMP.XIIIMPCTFGameInfo`. Spaces and `?` in server/map names are replaced with `_` to keep the Unreal map URL valid. It also validates the game and query ports and exports `XIII_GAME_PORT` and `XIII_QUERY_PORT`; if `QUERY_PORT` is not set, it falls back to game port + 1.
 
-A successful start with the default query actor logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`.
+With the default game port `7777` and query port `7778`, a successful start logs `UdpServerQueryPlus(crt): Port 7778 successfully bound.` and `Game engine initialized`.
 
 ## Variables
 
@@ -85,6 +88,7 @@ A successful start with the default query actor logs `UdpServerQuery(crt): Port 
 | `ADMIN_PASSWORD` | empty | Optional admin password. |
 | `MUTATORS` | empty | Optional comma-separated extra mutator classes, no spaces. |
 | `LAN_MODE` | `true` | `true` adds `?LAN` and disables master uplink; `false` uses `?GS=1` and keeps the InsideXIII master server setup. |
+| `QUERY_PORT` | `7778` | UDP query/listing port. Default `7778` (game port `7777` + 1). Change this in the panel if your game port is different, and allocate it as UDP. |
 
 ### Game types
 
@@ -121,10 +125,22 @@ Maps from the all-in-one patch / patch 1.4 (from `System/MapList.ini`):
 
 The GOG release alone does not include `System/IpDrvPlus.u`. Install the XIII All-In-One Installer with the **XIII+ (Multiplayer Patch)** option to get it. This file adds the InsideXIII master server uplink and the configurable `UdpServerQueryPlus` actor. The expected file is 92,447 bytes with SHA-256 `ce0a735cc13fbff73c82a522b98cc638df1927b3206a7ce809a4c50bd01c7146`.
 
-On first start the entrypoint copies `System/XIII.ini` to `System/Server.ini` if it does not exist, sets `[URL] Port` to the panel port, and removes the dead Ubisoft master server actors.
+On every start the entrypoint rebuilds `System/Server.ini` from `System/XIII.ini`, so panel settings always overwrite old values. Do not edit `Server.ini` by hand; edit `XIII.ini` if you want to change the base template. The setup script:
 
-- With `LAN_MODE=true`, the `IpDrvPlus.MasterServerUplink` actor is also removed.
-- With `LAN_MODE=false`, `IpDrvPlus.MasterServerUplink` is kept/added and `[LibHTTP.HttpSock] sHostname=master.insidexiii.com` is set for the community master server. For the full InsideXIII listing configuration (HTTP redirects/download settings), see the InsideXIII server guide.
+- sets `[URL] Port` to the panel game port
+- removes the stock `IpDrv.UdpServerQuery` actor and adds `ServerActors=IpDrvPlus.UdpServerQueryPlus`
+- sets `[IpDrvPlus.UdpServerQueryPlus] BindingPort` to `QUERY_PORT`
+- ensures `ServerActors=IpDrv.UdpBeacon` is present
+- removes the dead Ubisoft master server actors
+- with `LAN_MODE=true`, removes `IpDrvPlus.MasterServerUplink`
+- with `LAN_MODE=false`, adds `IpDrvPlus.MasterServerUplink` and sets `[LibHTTP.HttpSock] sHostname=master.insidexiii.com` for the community master server. For the full InsideXIII listing configuration (HTTP redirects/download settings), see the InsideXIII server guide.
+
+The entrypoint also patches `IpDrvPlus.u` so `UdpServerQueryPlus` accepts any valid query port. The original InsideXIII build only allows `BindingPort` in the range `7000`–`10000` and otherwise falls back to `7099`. The patch changes that range to `1`–`65535`:
+
+- Original SHA-256: `ce0a735cc13fbff73c82a522b98cc638df1927b3206a7ce809a4c50bd01c7146`
+- Patched SHA-256: `0d7268fcf9332aa881da43720d4830906580eb26a834c03eeddc0f11ef0b195c`
+
+A backup is kept as `System/IpDrvPlus.u.orig`. An unknown `IpDrvPlus.u` version stops the server with a clear error instead of silently using the wrong query port.
 
 XIII's stock patch 1.4 `Engine.dll` crashes in dedicated mode right after `Game engine initialized` with:
 
