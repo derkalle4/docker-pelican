@@ -14,7 +14,7 @@
         "docker-pelican-xiii (latest)": "ghcr.io/derkalle4/docker-pelican-xiii:latest"
     },
     "file_denylist": [],
-    "startup": "cd System && exec wine UCC.exe server \"${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?AdminPassword={{ADMIN_PASSWORD}}?Password={{SERVER_PASSWORD}}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}?QPort=${XIII_QUERY_PORT}${XIII_MODE_OPTION}\" -port=${XIII_GAME_PORT} ini=Server.ini log=server.log",
+    "startup": "cd System && exec wine UCC.exe server \"${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDEX}?MapName=${XIII_MAP_NAME}?NP={{MAX_PLAYERS}}?FF=${XIII_FRIENDLY_FIRE}?FR={{FRAG_LIMIT}}?TI={{TIME_LIMIT}}?Game=${XIII_GAME_CLASS}?SN=${XIII_SERVER_NAME}?Mutator=${XIII_MUTATOR}?QPort=${XIII_QUERY_PORT}?IsPrivate=${XIII_IS_PRIVATE}${XIII_MODE_OPTION}\" -port=${XIII_GAME_PORT} ini=Server.ini log=server.log",
     "config": {
         "files": "{}",
         "startup": "{\n    \"done\": \"Game engine initialized\"\n}",
@@ -158,7 +158,7 @@
         {
             "sort": 10,
             "name": "Server Password",
-            "description": "Optional password required to join. Leave empty for a public server.",
+            "description": "Optional password required to join. Leave empty for a public server. This does not affect the Admin Password.",
             "env_variable": "SERVER_PASSWORD",
             "default_value": "",
             "user_viewable": true,
@@ -172,7 +172,7 @@
         {
             "sort": 11,
             "name": "Admin Password",
-            "description": "Optional admin password. Leave empty to disable admin login.",
+            "description": "Optional admin password. Used to join as an administrator (for example SWITCHLEVEL ip:port?Password=<admin password>). It does not make the server private; leave Server Password empty for an open server.",
             "env_variable": "ADMIN_PASSWORD",
             "default_value": "",
             "user_viewable": true,

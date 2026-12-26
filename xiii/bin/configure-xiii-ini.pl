@@ -12,6 +12,12 @@ die "Invalid game port: $game_port\n"
 die "Invalid query port: $query_port\n"
     unless $query_port =~ /^\d+$/ && $query_port >= 1 && $query_port <= 65535;
 
+# The panel provides the passwords as environment variables.
+my $game_password  = $ENV{SERVER_PASSWORD} // '';
+my $admin_password = $ENV{ADMIN_PASSWORD}  // '';
+$game_password  =~ s/[\r\n]//g;
+$admin_password =~ s/[\r\n]//g;
+
 my $ini      = "$system_dir/Server.ini";
 my $template = "$system_dir/XIII.ini";
 
@@ -91,6 +97,12 @@ sub ensure_actor {
 }
 
 set_value(\@lines, 'URL', 'Port', $game_port);
+
+# Set both passwords explicitly so empty panel values clear stale template values.
+# GamePassword protects joining; AdminPassword only grants admin rights and must
+# not make the server private on its own.
+set_value(\@lines, 'Engine.AccessControl', 'GamePassword', $game_password);
+set_value(\@lines, 'Engine.AccessControl', 'AdminPassword', $admin_password);
 
 # Use the configurable query actor from IpDrvPlus.u. The entrypoint patches it
 # so any valid port (including the default game port + 1) can be bound.

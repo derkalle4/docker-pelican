@@ -259,9 +259,15 @@ prepare_xiii_env() {
             ;;
     esac
 
+    if [[ -n "${SERVER_PASSWORD:-}" ]]; then
+        XIII_IS_PRIVATE="Y"
+    else
+        XIII_IS_PRIVATE="N"
+    fi
+
     export XIII_GAME_INDEX XIII_GAME_CLASS XIII_MUTATOR
     export XIII_MAP_FILE XIII_MAP_NAME XIII_SERVER_NAME
-    export XIII_FRIENDLY_FIRE XIII_MODE_OPTION XIII_ONLINE
+    export XIII_FRIENDLY_FIRE XIII_MODE_OPTION XIII_ONLINE XIII_IS_PRIVATE
 }
 
 resolve_startup() {
