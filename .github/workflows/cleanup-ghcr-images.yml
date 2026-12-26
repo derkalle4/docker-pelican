@@ -18,6 +18,7 @@ jobs:
           - docker-pelican-fs25
           - docker-pelican-procon
           - docker-pelican-swjk2
+          - docker-pelican-xiii
     steps:
       - name: Delete old versions of ${{ matrix.package }}
         uses: actions/delete-package-versions@v5
