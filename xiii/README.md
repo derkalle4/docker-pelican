@@ -213,7 +213,7 @@ These settings are optional. Change them in `System/XIII.ini`, not `System/Serve
 | `[Engine.GameInfo]` `bLowGore`, `bVeryLowGore` | `False` | Controls the game's reduced-gore flags. | Set these when you want lower gore for the whole server. Test the result with a client. |
 | `[Engine.GameEngine]` `ServerPackages` | `GamePlay`, `XIII`, `XIIIMP`, `XIIIMPPlus` | Packages the server sends to clients. | Keep the existing entries. A custom mutator package may also need to be added here. Use the package name without `.u`. |
 
-The entrypoint does not overwrite these settings, so values copied from `XIII.ini` stay active. The panel variables still override the rules, map, name and passwords in the launch URL.
+The entrypoint does not overwrite these settings, so values copied from `XIII.ini` stay active. The panel variables still override the rules, map and server name in the launch URL, and they set the passwords in `Server.ini`.
 
 #### Sections to leave alone
 
