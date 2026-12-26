@@ -1,12 +1,16 @@
 #!/usr/bin/perl
-# Create System/Server.ini from System/XIII.ini when missing, apply the panel
-# port, remove the dead Ubisoft master server actors, and configure the
-# InsideXIII master server in online mode.
+# Rebuild System/Server.ini from System/XIII.ini on every start, apply the
+# panel game and query ports, and configure the InsideXIII server actors.
 use strict;
 use warnings;
 
-my ($system_dir, $port, $online) = @ARGV;
-die "usage: $0 <system-dir> <port> <online:0|1>\n" unless defined $system_dir && defined $port && defined $online;
+my ($system_dir, $game_port, $query_port, $online) = @ARGV;
+die "usage: $0 <system-dir> <game-port> <query-port> <online:0|1>\n"
+    unless defined $system_dir && defined $game_port && defined $query_port && defined $online;
+die "Invalid game port: $game_port\n"
+    unless $game_port =~ /^\d+$/ && $game_port >= 1 && $game_port <= 65535;
+die "Invalid query port: $query_port\n"
+    unless $query_port =~ /^\d+$/ && $query_port >= 1 && $query_port <= 65535;
 
 my $ini      = "$system_dir/Server.ini";
 my $template = "$system_dir/XIII.ini";
@@ -20,26 +24,21 @@ sub read_file {
     return $content;
 }
 
-my $text;
-my $created = 0;
-if (-f $ini) {
-    $text = read_file($ini);
-} elsif (-f $template) {
-    $text = read_file($template);
-    $created = 1;
-} else {
-    print "WARNING: Neither System/Server.ini nor System/XIII.ini exists; skipping ini setup.\n";
-    exit 0;
+if (!-f $template) {
+    die "ERROR: System/XIII.ini not found; install the GOG release with the XIII All-In-One Installer.\n";
 }
+my $text = read_file($template);
 
 $text =~ s/\r\n/\n/g;
 $text =~ s/\r/\n/g;
 my @lines = split /\n/, $text, -1;
 pop @lines if @lines && $lines[-1] eq '';
 
-# The Ubisoft master server has been offline since 2012.
-@lines = grep { !/^\s*;?ServerActors=IpDrv(?:Plus)?\.(?:RegisterServerToUbiCom|MasterServerUplink)(?:\s|$)/ } @lines;
-@lines = grep { !/^\s*;?ServerActors=IpDrvPlus\.MasterServerUplink(?:\s|$)/ } @lines if !$online;
+# Remove the dead Ubisoft master server actors and any old query/list actors.
+# They are recreated below with the exact classes and ports from the egg.
+@lines = grep {
+    !/^\s*;?ServerActors=IpDrv(?:Plus)?\.(?:RegisterServerToUbiCom|MasterServerUplink|UdpServerQuery|UdpServerQueryPlus)(?:\s|$)/
+} @lines;
 
 sub section_range {
     my ($lines, $header) = @_;
@@ -91,7 +90,14 @@ sub ensure_actor {
     splice @$lines, $start + 1, 0, $entry;
 }
 
-set_value(\@lines, 'URL', 'Port', $port) if $port =~ /^\d+$/;
+set_value(\@lines, 'URL', 'Port', $game_port);
+
+# Use the configurable query actor from IpDrvPlus.u. The entrypoint patches it
+# so any valid port (including the default game port + 1) can be bound.
+ensure_actor(\@lines, 'Engine.GameEngine', 'ServerActors=IpDrv.UdpBeacon');
+ensure_actor(\@lines, 'Engine.GameEngine', 'ServerActors=IpDrvPlus.UdpServerQueryPlus');
+set_value(\@lines, 'IpDrvPlus.UdpServerQueryPlus', 'BindingPort', $query_port);
+set_value(\@lines, 'IpDrvPlus.UdpServerQueryPlus', 'GameName', 'XIII');
 
 if ($online) {
     ensure_actor(\@lines, 'Engine.GameEngine', 'ServerActors=IpDrvPlus.MasterServerUplink');
@@ -108,4 +114,4 @@ close $out or do { unlink $tmp; die "close $tmp: $!\n" };
 chmod $mode, $tmp or do { unlink $tmp; die "chmod $tmp: $!\n" };
 rename $tmp, $ini or do { unlink $tmp; die "replace $ini: $!\n" };
 
-print "Created System/Server.ini from System/XIII.ini.\n" if $created;
+print "Configured System/Server.ini (game port $game_port, query port $query_port, online $online).\n";

@@ -107,9 +107,59 @@ patch_engine_dll() {
     fi
 }
 
+patch_ipdrvplus_u() {
+    local package="${SYSTEM_DIR}/IpDrvPlus.u"
+    if [[ ! -f "$package" ]]; then
+        log "ERROR: System/IpDrvPlus.u not found."
+        log "Install the GOG release with the XIII All-In-One Installer and keep 'XIII+ (Multiplayer Patch)' selected."
+        exit 1
+    fi
+    if ! perl /usr/local/bin/patch-ipdrvplus-u.pl "$package"; then
+        log "ERROR: Failed to patch IpDrvPlus.u for the query port."
+        exit 1
+    fi
+}
+
+prepare_ports() {
+    local game_port="${SERVER_PORT:-7777}"
+    local query_port="${QUERY_PORT:-}"
+
+    if [[ ! "$game_port" =~ ^[0-9]+$ ]] || (( 10#$game_port < 1024 || 10#$game_port > 65535 )); then
+        log "ERROR: Invalid SERVER_PORT '${SERVER_PORT:-}'. Use a UDP port between 1024 and 65535."
+        exit 1
+    fi
+    game_port=$((10#$game_port))
+
+    if [[ -z "$query_port" ]]; then
+        query_port=$((game_port + 1))
+        if (( query_port > 65535 )); then
+            log "ERROR: Cannot use game port ${game_port} + 1 for the query port; set QUERY_PORT to a valid port."
+            exit 1
+        fi
+    fi
+    if [[ ! "$query_port" =~ ^[0-9]+$ ]] || (( 10#$query_port < 1024 || 10#$query_port > 65535 )); then
+        log "ERROR: Invalid QUERY_PORT '${QUERY_PORT:-}'. Use a UDP port between 1024 and 65535."
+        exit 1
+    fi
+    query_port=$((10#$query_port))
+
+    if (( query_port == game_port )); then
+        log "ERROR: QUERY_PORT (${query_port}) must be different from the game port (${game_port})."
+        exit 1
+    fi
+    if (( game_port == 8777 || query_port == 8777 )); then
+        log "WARNING: UDP 8777 is used by the XIII LAN beacon; LAN discovery may not work with this port."
+    fi
+
+    XIII_GAME_PORT="$game_port"
+    XIII_QUERY_PORT="$query_port"
+    export XIII_GAME_PORT XIII_QUERY_PORT
+    log "Game port: ${XIII_GAME_PORT}, query port: ${XIII_QUERY_PORT}"
+}
+
 prepare_server_ini() {
     if ! perl /usr/local/bin/configure-xiii-ini.pl \
-        "$SYSTEM_DIR" "${SERVER_PORT:-7777}" "${XIII_ONLINE:-0}"; then
+        "$SYSTEM_DIR" "$XIII_GAME_PORT" "$XIII_QUERY_PORT" "${XIII_ONLINE:-0}"; then
         log "ERROR: Failed to configure System/Server.ini."
         exit 1
     fi
@@ -255,7 +305,7 @@ mkdir -p "$WINEPREFIX"
 
 if [[ ! -f "${SYSTEM_DIR}/UCC.exe" ]]; then
     log "ERROR: System/UCC.exe not found in ${SERVER_DIR}."
-    log "Install an XIII patch 1.4 archive with System/UCC.exe at the zip root."
+    log "Install the GOG release with the XIII All-In-One Installer and put its contents (including System/) at the zip root."
     exit 1
 fi
 if [[ ! -w "$SYSTEM_DIR" ]]; then
@@ -264,7 +314,9 @@ if [[ ! -w "$SYSTEM_DIR" ]]; then
 fi
 
 prepare_xiii_env
+prepare_ports
 patch_engine_dll
+patch_ipdrvplus_u
 prepare_server_ini
 
 STARTUP_COMMAND="$(resolve_startup)"

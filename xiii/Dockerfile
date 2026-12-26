@@ -68,7 +68,7 @@ USER container
 WORKDIR /home/container
 
 COPY --chown=container:container ./bin/entrypoint.sh /entrypoint.sh
-COPY --chown=container:container ./bin/patch-engine-dll.pl ./bin/configure-xiii-ini.pl /usr/local/bin/
-RUN chmod 0755 /entrypoint.sh /usr/local/bin/patch-engine-dll.pl /usr/local/bin/configure-xiii-ini.pl
+COPY --chown=container:container ./bin/patch-engine-dll.pl ./bin/patch-ipdrvplus-u.pl ./bin/configure-xiii-ini.pl /usr/local/bin/
+RUN chmod 0755 /entrypoint.sh /usr/local/bin/patch-engine-dll.pl /usr/local/bin/patch-ipdrvplus-u.pl /usr/local/bin/configure-xiii-ini.pl
 
 CMD ["/bin/bash", "/entrypoint.sh"]

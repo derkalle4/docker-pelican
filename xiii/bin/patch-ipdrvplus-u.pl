@@ -17,6 +17,7 @@ open my $in, '<:raw', $file or die "open $file: $!\n";
 local $/;
 my $data = <$in>;
 close $in or die "close $file: $!\n";
+my $original = $data;
 
 my $hash = lc sha256_hex($data);
 if ($hash eq $patched_hash) {
@@ -50,13 +51,7 @@ my @stat = stat($file);
 my $mode = $stat[2] & 07777;
 my $backup = "${file}.orig";
 open my $bak, '>:raw', $backup or die "open $backup: $!\n";
-print {$bak} do {
-    open my $orig, '<:raw', $backup or die "open $backup: $!\n";
-    local $/;
-    my $content = <$orig>;
-    close $orig or die "close $backup: $!\n";
-    $content;
-} or die "write $backup: $!\n";
+print {$bak} $original or die "write $backup: $!\n";
 close $bak or die "close $backup: $!\n";
 chmod $mode, $backup or die "chmod $backup: $!\n";
 
