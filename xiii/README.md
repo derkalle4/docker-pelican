@@ -76,7 +76,7 @@ With the default game port `7777` and query port `7778`, a successful start logs
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DOWNLOAD_URL` | example URL | Hidden `DOWNLOAD_URL` for the server archive. |
-| `SERVER_NAME` | `XIII_Server` | Name shown in the server browser. Only letters, numbers, `_`, and `-` are allowed. |
+| `SERVER_NAME` | `XIII_Server` | Name shown in the server browser. Only letters, numbers, `_`, `-`, and `.` are allowed. |
 | `MAP` | `DM_Banque` | Start map without `.unr`. |
 | `MAP_NAME` | empty | Optional readable name for `MapName`; looked up in `System/MapList.ini` when empty. |
 | `GAME_TYPE` | `dm` | `dm`, `tdm`, `ctf`, `hunt`, `sabotage`, or `powerup`. |

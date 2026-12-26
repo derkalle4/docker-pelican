@@ -45,7 +45,7 @@
         {
             "sort": 2,
             "name": "Server Name",
-            "description": "Name shown in the server browser. Only letters, numbers, '_' and '-' are allowed.",
+            "description": "Name shown in the server browser. Only letters, numbers, '_', '-' and '.' are allowed.",
             "env_variable": "SERVER_NAME",
             "default_value": "XIII_Server",
             "user_viewable": true,
@@ -54,7 +54,7 @@
                 "required",
                 "string",
                 "max:50",
-                "regex:/^[A-Za-z0-9_-]+$/"
+                "regex:/^[A-Za-z0-9._-]+$/"
             ]
         },
         {

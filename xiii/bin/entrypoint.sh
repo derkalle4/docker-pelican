@@ -236,8 +236,8 @@ prepare_xiii_env() {
     if [[ -z "$XIII_SERVER_NAME" ]]; then
         XIII_SERVER_NAME="XIII_Server"
     fi
-    if [[ ! "$XIII_SERVER_NAME" =~ ^[A-Za-z0-9_-]+$ ]]; then
-        log "ERROR: Invalid SERVER_NAME '${SERVER_NAME:-}'; use only letters, numbers, '_' and '-'."
+    if [[ ! "$XIII_SERVER_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        log "ERROR: Invalid SERVER_NAME '${SERVER_NAME:-}'; use only letters, numbers, '_', '-' and '.'."
         exit 1
     fi
 
