@@ -4,8 +4,9 @@ This egg runs the classic **XIII (2003)** dedicated server (`System/UCC.exe serv
 
 ## Quick start
 
-1. Install classic XIII with **patch 1.4** (GOG release) or use the InsideXIII standalone dedicated server + **Update Files 2018**.
-2. Keep only the server files in the game folder and zip their contents directly - do not put the outer `XIII/` folder at the start of the zip:
+1. Install the **GOG release of classic XIII (2003)**, then apply the **XIII All-In-One Installer** (`XIII Windows 10 Edition Setup.exe`, patch 1.4.2.1 / XIII+). Download it from [ModDB](https://www.moddb.com/games/xiii/downloads/xiii-all-in-one-installer); more instructions are on [Opaquit's XIII Files](https://xiii.opaquit.com/2026b.php). During setup, keep **"XIII+ (Multiplayer Patch)"** checked.
+2. Check that `System/IpDrvPlus.u` is present in your game folder (about 92 KB, dated February 2018). The all-in-one installer installs it. It contains the community multiplayer update, including the files needed for the InsideXIII server list and for changing the default query port. If it is missing, run the installer again and make sure **XIII+ (Multiplayer Patch)** is selected.
+3. Keep only the server files in the game folder and zip their contents directly - do not put the outer `XIII/` folder at the start of the zip:
 
    ```text
    xiii_server.zip
@@ -15,6 +16,7 @@ This egg runs the classic **XIII (2003)** dedicated server (`System/UCC.exe serv
    ├── StaticMeshes/
    ├── system/          # may also be System/
    │   ├── Engine.dll
+   │   ├── IpDrvPlus.u
    │   ├── MapList.ini
    │   ├── UCC.exe
    │   ├── XIII.ini
@@ -22,29 +24,37 @@ This egg runs the classic **XIII (2003)** dedicated server (`System/UCC.exe serv
    └── Textures/
    ```
 
-   Remove `Cache/`, `Help/`, `Logs/`, `Save/`, `Video/`, all GOG files and shortcuts, `webcache.zip`, and `XIII Windows 10 Edition Setup.exe`. For example:
+   Make sure `IpDrvPlus.u` is included in the zip. Remove `Cache/`, `Help/`, `Logs/`, `Save/`, `Video/`, all GOG files and shortcuts, `webcache.zip`, and `XIII Windows 10 Edition Setup.exe`. For example:
 
    ```bash
-   cd ~/Games/gog/xiii/drive_c/GOG\ Games/XIII
+   cd GOG\ Games/XIII
    zip -r ~/xiii_server.zip Maps Skins Sounds StaticMeshes system Textures
    ```
 
-3. Host the zip at a direct-download URL and set `DOWNLOAD_URL` to that URL before installing/reinstalling the egg.
-4. Allocate UDP `7777` (game port) and UDP `7099` (query port). UDP `8777` is only needed for LAN discovery.
-5. Set the desired variables and start the server. A successful start logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`. Use `LAN_MODE=false` for InsideXIII online mode (`?GS=1`); `LAN_MODE=true` is for LAN/direct-IP play.
-6. On the client, start XIII (same patch/version), press **F2**, and run `SWITCHLEVEL <server-ip>` (use `<server-ip>:<port>` if the game port is not `7777`). The server can also be joined through its IP or the InsideXIII server list when online mode is configured.
+4. Host the zip at a direct-download URL and set `DOWNLOAD_URL` to that URL before installing/reinstalling the egg.
+5. Allocate UDP `7777` (game port) and UDP `7099` (query port). UDP `8777` is only needed for LAN discovery.
+6. Set the desired variables and start the server. A successful start logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`. Use `LAN_MODE=false` for InsideXIII online mode (`?GS=1`); `LAN_MODE=true` is for LAN/direct-IP play.
+7. On the client, start XIII (same patch/version), press **F2**, and run `SWITCHLEVEL <server-ip>` (use `<server-ip>:<port>` if the game port is not `7777`). The server can also be joined through its IP or the InsideXIII server list when online mode is configured.
 
 Reinstalling downloads and extracts the archive again; existing `System/Server.ini` and other files not present in the archive are kept.
 
 ## Ports
 
+The **game port** is the port players connect to. The **query port** is a separate UDP port that the server browser and server-list tools use to check whether the server is online.
+
 | Port | Protocol | Purpose |
 | --- | --- | --- |
 | `7777` | UDP | Game port, set by the panel's `SERVER_PORT` (`-port=`) |
-| `7099` | UDP | Server query/listing port. Fixed at `7099` and cannot follow `SERVER_PORT`. |
+| `7099` | UDP | Default server query/listing port. The stock `IpDrv.UdpServerQuery` actor is hardcoded to `7099` and does not follow `SERVER_PORT`. |
 | `8777` | UDP | LAN browser beacon. Needed for LAN discovery/broadcast. |
 
-Allocate the game port and `7099` in the panel. If you want LAN broadcast discovery, the container needs a LAN-reachable address (for example host networking); direct-IP joining works with port mappings.
+Allocate the game port and `7099` in the panel. This is the default setup and uses one server per IP. If you want LAN broadcast discovery, the container needs a LAN-reachable address (for example host networking); direct-IP joining works with port mappings.
+
+### Running multiple servers on one IP
+
+By default, XIII's stock query actor (`IpDrv.UdpServerQuery`) always binds port `7099`. Two servers using it cannot both bind the same port, so the default setup is one server per IP.
+
+The all-in-one installer includes `System/IpDrvPlus.u` from InsideXIII's 2018 update. That file contains a replacement actor, `IpDrvPlus.UdpServerQueryPlus`, whose query port can be changed through `BindingPort` (allowed range `7000`–`10000`). Its `MasterServerUplink` also reads `QPort` from the server startup URL (`?QPort=<port>`) and reports that port to the InsideXIII master server. This makes multiple servers on one IP possible — each needs its own game port and its own query port — but the current egg does not configure these settings automatically yet. Until that is added, the supported default is one server per IP.
 
 ## Startup
 
@@ -56,7 +66,7 @@ cd System && exec wine UCC.exe server "${XIII_MAP_FILE}?GameIdx=${XIII_GAME_INDE
 
 The entrypoint prepares the `XIII_*` helper variables from the panel variables, for example mapping `GAME_TYPE=ctf` to `GameIdx=2` and `Game=XIIIMP.XIIIMPCTFGameInfo`. Spaces and `?` in server/map names are replaced with `_` to keep the Unreal map URL valid.
 
-A successful start logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`.
+A successful start with the default query actor logs `UdpServerQuery(crt): Port 7099 successfully bound.` and `Game engine initialized`.
 
 ## Variables
 
@@ -89,7 +99,7 @@ A successful start logs `UdpServerQuery(crt): Port 7099 successfully bound.` and
 
 ### Maps
 
-Maps shipped with patch 1.4 (from `System/MapList.ini`):
+Maps from the all-in-one patch / patch 1.4 (from `System/MapList.ini`):
 
 | `MAP` | Name | `MAP` | Name |
 | --- | --- | --- | --- |
@@ -108,6 +118,8 @@ Maps shipped with patch 1.4 (from `System/MapList.ini`):
 | `DM_LostTemple` | Lost Temple | | |
 
 ## Server configuration and Engine.dll patch
+
+The GOG release alone does not include `System/IpDrvPlus.u`. Install the XIII All-In-One Installer with the **XIII+ (Multiplayer Patch)** option to get it. This file adds the InsideXIII master server uplink and the configurable `UdpServerQueryPlus` actor. The expected file is 92,447 bytes with SHA-256 `ce0a735cc13fbff73c82a522b98cc638df1927b3206a7ce809a4c50bd01c7146`.
 
 On first start the entrypoint copies `System/XIII.ini` to `System/Server.ini` if it does not exist, sets `[URL] Port` to the panel port, and removes the dead Ubisoft master server actors.
 
