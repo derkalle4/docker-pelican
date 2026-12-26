@@ -177,6 +177,46 @@ Use `DM_` maps for `dm`, `tdm`, `powerup` and `hunt`. Use `CTF_` maps for `ctf` 
 | `DM_PRock01a` | Asylum |
 | `DM_SM01` | SS-419 |
 
+#### Default `System/MapList.ini`
+
+`System/MapList.ini` comes with the patch 1.4 / All-In-One files. The egg does not generate it or overwrite it during install/reinstall, so deleting entries on the server also removes them from the local file. Keep this stock reference so you can restore entries later.
+
+- `MapReadableName` is the readable name used when `MAP_NAME` is empty.
+- `MapUnrName` is the map filename, matching the `MAP` panel value plus `.unr`.
+- `NbPlayers` is only the stock suggested player count for the map. It is not a server limit and is not used by the egg. Set `MAX_PLAYERS` in the panel to control the actual slot limit (up to 16).
+- `bDeathMatchOnly` and the platform flags (`bOnXBox`, `bOnPC`, `bOnCube`, `bOnPS2`) are stock menu/legacy metadata; keep them as shown if you restore the default list.
+
+Stop the server before editing `System/MapList.ini`. If you delete a map from the file, you can still start it by setting `MAP` and `MAP_NAME` explicitly in the panel.
+
+```ini
+[Engine.MapList]
+MapListInfo=(MapReadableName="Winslow Bank",MapUnrName="DM_Banque.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Platform 02",MapUnrName="DM_Base_XBox.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Platform 03",MapUnrName="DM_Base.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="AFM-10",MapUnrName="DM_Base2.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Emerald",MapUnrName="DM_Hual1.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="FBI",MapUnrName="DM_Amos.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Bristol Suites",MapUnrName="DM_Pal.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="SPADS",MapUnrName="DM_Spads_XBox.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="SPADS 2",MapUnrName="DM_Spads.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Plain Rock",MapUnrName="DM_PRock.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Warehouse 33",MapUnrName="DM_Warehouse.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="USS-Patriot",MapUnrName="CTF_Base.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="XX",MapUnrName="CTF_Sanc.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Kellownee",MapUnrName="CTF_Snow.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="New York",MapUnrName="CTF_Toits.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=true)
+MapListInfo=(MapReadableName="Temple",MapUnrName="CTF_Temple.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=true,bOnPS2=false)
+MapListInfo=(MapReadableName="Docks",MapUnrName="SB_USA2.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Docks",MapUnrName="DM_USA2_demo.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Choland",MapUnrName="SB_Hual1a.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Camp",MapUnrName="SB_Camp.unr",NbPlayers=8,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Hualpar",MapUnrName="DM_Hual04a.unr",NbPlayers=5,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Asylum",MapUnrName="DM_PRock01a.unr",NbPlayers=5,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="USA",MapUnrName="DM_USA01.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="SS-419",MapUnrName="DM_SM01.unr",NbPlayers=4,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+MapListInfo=(MapReadableName="Lost Temple",MapUnrName="DM_LostTemple.unr",NbPlayers=6,bDeathMatchOnly=false,bOnXBox=true,bOnPC=true,bOnCube=false,bOnPS2=false)
+```
+
 ### Example setups
 
 All examples need both the game port and `QUERY_PORT` allocated as UDP. These examples only list the values to change from the defaults.
